@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public abstract class Entity : MonoBehaviour
 {
@@ -17,6 +18,13 @@ public abstract class Entity : MonoBehaviour
     public float facingDirection => isFacingRight ? 1f : -1f;
     public bool isGrounded { get; protected set; }
 
+    [Header("Attack Settings")]
+    [SerializeField] private LayerMask targetLayer;
+    [SerializeField] protected Transform attackPoint;
+    private ContactFilter2D targetFilter;
+    private readonly List<Collider2D> hitColliders = new();
+    private readonly HashSet<Entity> damagedEntities = new();
+
     [Header("Health")]
     [SerializeField] private int maxHP = 100;
 
@@ -29,6 +37,10 @@ public abstract class Entity : MonoBehaviour
         bodyCollider = GetComponent<Collider2D>();
         stateMachine = new StateMachine();
         currentHP = maxHP;
+
+        targetFilter = new ContactFilter2D();
+        targetFilter.SetLayerMask(targetLayer);
+        targetFilter.useTriggers = true;
     }
 
     public void Flip()
@@ -62,16 +74,75 @@ public abstract class Entity : MonoBehaviour
             && hit.normal.x * direction < -0.9f;
     }
 
-    protected bool TryApplyDamage(int damage)
+    public void ApplyAttack(AttackData data)
+    {
+        if (data == null || attackPoint == null)
+        {
+            Debug.LogWarning("공격 데이터 또는 공격 지점 없음.");
+            return;
+        }
+
+        Vector2 center = attackPoint.TransformPoint(data.attackOffset);
+        Rect rect = GetAttackRect(data, center);
+
+        // 공격 범위가 전부 잘려나간 경우
+        if (rect.width <= 0f || rect.height <= 0f)
+        {
+            return;
+        }
+
+        Physics2D.OverlapCircle(
+            center,
+            data.attackRadius,
+            targetFilter,
+            hitColliders
+        );
+
+        damagedEntities.Clear();
+
+        foreach (Collider2D hitCollider in hitColliders)
+        {
+            // 절삭된 공격 범위 검사
+            if (!IsInAttackRange(hitCollider, rect))
+            {
+                continue;
+            }
+
+            Entity target = hitCollider.GetComponentInParent<Entity>();
+
+            // 공격 대상이 없거나 자기 자신이면 제외
+            if (target == null || target == this)
+            {
+                continue;
+            }
+
+            // 동일 대상 중복 타격 방지
+            if (damagedEntities.Add(target))
+            {
+                target.TakeDamage(data.attackDamage);
+            }
+        }
+    }
+
+    public void TakeDamage(int damage)
     {
         if (currentHP <= 0 || damage <= 0)
         {
-            return false;
+            return;
         }
 
         currentHP = Mathf.Max(0, currentHP - damage);
+
         Debug.Log($"{name} 히트! HP: ({currentHP} / {maxHP})");
-        return true;
+
+        if (currentHP <= 0)
+        {
+            Death();
+        }
+    }
+
+    protected virtual void Death()
+    {
     }
 
     protected Rect GetAttackRect(AttackData data, Vector2 center)
@@ -126,5 +197,39 @@ public abstract class Entity : MonoBehaviour
             origin,
             origin + Vector3.down * (groundCheckDistance + 0.05f)
         );
+    }
+
+    protected void DrawAttackGizmo(AttackData data)
+    {
+        if (attackPoint == null || data == null)
+            return;
+
+        Vector2 center = attackPoint.TransformPoint(data.attackOffset);
+        Rect rect = GetAttackRect(data, center);
+
+        if (rect.width <= 0f || rect.height <= 0f)
+            return;
+
+        const int segments = 64;
+        Vector2 previous = Vector2.zero;
+
+        for (int i = 0; i <= segments; i++)
+        {
+            float angle = Mathf.PI * 2f * i / segments;
+
+            Vector2 point = center + new Vector2(
+                Mathf.Cos(angle),
+                Mathf.Sin(angle)
+            ) * data.attackRadius;
+
+            // 상하좌우 절삭
+            point.x = Mathf.Clamp(point.x, rect.xMin, rect.xMax);
+            point.y = Mathf.Clamp(point.y, rect.yMin, rect.yMax);
+
+            if (i > 0)
+                Gizmos.DrawLine(previous, point);
+
+            previous = point;
+        }
     }
 }

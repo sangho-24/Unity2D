@@ -1,4 +1,4 @@
-public class State_Player_WallSlide : EntityState
+public class State_Player_WallSlide : PlayerState
 {
     public State_Player_WallSlide(Player player, StateMachine stateMachine, string animBoolName) : base(player, stateMachine, animBoolName)
     {

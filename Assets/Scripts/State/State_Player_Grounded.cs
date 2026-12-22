@@ -1,4 +1,4 @@
-public class State_Player_Grounded : EntityState
+public class State_Player_Grounded : PlayerState
 {
     public State_Player_Grounded(Player player, StateMachine stateMachine, string animBoolName) : base(player, stateMachine, animBoolName)
     {

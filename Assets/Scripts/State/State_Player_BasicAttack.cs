@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class State_Player_BasicAttack : EntityState, IAttackState
+public class State_Player_BasicAttack : PlayerState, IAttackState
 {
     private int MaxCombo => player.basicAttacks.Length;
 

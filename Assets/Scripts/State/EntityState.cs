@@ -1,25 +1,27 @@
 public abstract class EntityState
 {
-    protected StateMachine stateMachine;
-    protected string animBoolName;
-    protected Player player;
+    protected readonly Entity entity;
+    protected readonly StateMachine stateMachine;
+    protected readonly string animBoolName;
 
-    public EntityState(Player player, StateMachine stateMachine, string animBoolName)
+    protected EntityState(Entity entity, StateMachine stateMachine, string animBoolName)
     {
-        this.player = player;
+        this.entity = entity;
         this.stateMachine = stateMachine;
         this.animBoolName = animBoolName;
     }
 
     public virtual void Enter()
     {
-        player.animator.SetBool(animBoolName, true);
+        entity.animator.SetBool(animBoolName, true);
     }
+
     public virtual void Update()
     {
     }
+
     public virtual void Exit()
     {
-        player.animator.SetBool(animBoolName, false);
+        entity.animator.SetBool(animBoolName, false);
     }
 }

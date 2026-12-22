@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class State_Player_Dash : EntityState
+public class State_Player_Dash : PlayerState
 {
     private float dashCounter;
     private float originalGravityScale;

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -52,9 +51,7 @@ public class Player : Entity
     [SerializeField, Min(0f)] private float doubleJumpForce = 10f;
     private int remainingAirJumps;
 
-    [Header("Attack Settings")]
-    [SerializeField] private LayerMask enemyLayer;
-    [SerializeField] private Transform attackPoint;
+    [Header("Attack Data")]
     [field: SerializeField]
     public AttackData[] basicAttacks { get; private set; } = new AttackData[2];
     [field: SerializeField]
@@ -63,9 +60,6 @@ public class Player : Entity
     [field: SerializeField]
     public AttackData[] fallAttacks { get; private set; } = new AttackData[2];
 
-    private ContactFilter2D enemyFilter;
-    private readonly List<Collider2D> hitColliders = new();
-    private readonly HashSet<Enemy> damagedEnemies = new();
     [Header("Debug")]
     [SerializeField, Min(0)] private int attackGizmoIndex;
     private enum AttackGizmoMode
@@ -90,10 +84,6 @@ public class Player : Entity
         airAttackState = new State_Player_AirAttack(this, stateMachine, "AirAttack");
 
         inputSet = new PlayerInputSet();
-
-        enemyFilter = new ContactFilter2D();
-        enemyFilter.SetLayerMask(enemyLayer);
-        enemyFilter.useTriggers = true;
 
         remainingAirJumps = maxAirJumps; // 공중에서 시작하는 경우 대비
     }
@@ -389,45 +379,6 @@ public class Player : Entity
         rigidbody2D.linearVelocity = new Vector2(0f, speedY);
     }
 
-    public void ApplyAttack(AttackData data)
-    {
-
-        if (data == null || attackPoint == null)
-        {
-            Debug.LogWarning("공격 데이터 없음.");
-            return;
-        }
-
-        Vector2 center = attackPoint.TransformPoint(data.attackOffset);
-        Rect rect = GetAttackRect(data, center);
-
-        // 공격 범위가 전부 잘려나간 경우
-        if (rect.width <= 0f || rect.height <= 0f)
-        {
-            return;
-        }
-
-        Physics2D.OverlapCircle(center, data.attackRadius, enemyFilter, hitColliders);
-        damagedEnemies.Clear();
-
-        foreach (Collider2D hitCollider in hitColliders)
-        {
-            // 절삭된 공격 범위 검사
-            if (!IsInAttackRange(hitCollider, rect))
-            {
-                continue;
-            }
-
-            Enemy enemy = hitCollider.GetComponentInParent<Enemy>();
-
-            // 동일 몬스터 중복 타격 방지
-            if (enemy != null && damagedEnemies.Add(enemy))
-            {
-                enemy.TakeDamage(data.attackDamage);
-            }
-        }
-    }
-
     private void OnDrawGizmos()
     {
         DrawAttackGizmos();
@@ -473,35 +424,5 @@ public class Player : Entity
         }
     }
 
-    // 개별 공격 범위 그리기
-    private void DrawAttackGizmo(AttackData data)
-    {
-        Vector2 center = attackPoint.TransformPoint(data.attackOffset);
-        Rect rect = GetAttackRect(data, center);
 
-        if (rect.width <= 0f || rect.height <= 0f)
-            return;
-
-        const int segments = 64;
-        Vector2 previous = Vector2.zero;
-
-        for (int i = 0; i <= segments; i++)
-        {
-            float angle = Mathf.PI * 2f * i / segments;
-
-            Vector2 point = center + new Vector2(
-                Mathf.Cos(angle),
-                Mathf.Sin(angle)
-            ) * data.attackRadius;
-
-            // 상하좌우 절삭
-            point.x = Mathf.Clamp(point.x, rect.xMin, rect.xMax);
-            point.y = Mathf.Clamp(point.y, rect.yMin, rect.yMax);
-
-            if (i > 0)
-                Gizmos.DrawLine(previous, point);
-
-            previous = point;
-        }
-    }
 }

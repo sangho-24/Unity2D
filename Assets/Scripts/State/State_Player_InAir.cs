@@ -1,4 +1,4 @@
-public class State_Player_InAir : EntityState
+public class State_Player_InAir : PlayerState
 {
     public State_Player_InAir(Player player, StateMachine stateMachine, string animBoolName) : base(player, stateMachine, animBoolName)
     {

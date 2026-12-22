@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class State_Player_AirAttack : EntityState, IAttackState
+public class State_Player_AirAttack : PlayerState, IAttackState
 {
     private int MaxCombo => Mathf.Min(player.jumpAttacks.Length, player.fallAttacks.Length);
 
