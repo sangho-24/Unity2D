@@ -7,15 +7,16 @@ public abstract class Entity : MonoBehaviour
     public Rigidbody2D rigidbody2D { get; private set; }
     protected Collider2D bodyCollider { get; private set; }
     public StateMachine stateMachine { get; private set; }
+    public EntityFX fx { get; private set; }
 
     [Header("Movement Settings")]
     [field: SerializeField] public float moveSpeed { get; private set; } = 5f;
-    [SerializeField] private LayerMask groundLayer;
+    [SerializeField] protected LayerMask groundLayer;
     [SerializeField] private float groundCheckDistance = 0.1f;
     [SerializeField] private float wallCheckDistance = 0.04f;
 
     protected bool isFacingRight { get; private set; }
-    public float facingDirection => isFacingRight ? 1f : -1f;
+    public int facingDirection => isFacingRight ? 1 : -1;
     public bool isGrounded { get; protected set; }
 
     [Header("Attack Settings")]
@@ -25,9 +26,12 @@ public abstract class Entity : MonoBehaviour
     private readonly List<Collider2D> hitColliders = new();
     private readonly HashSet<Entity> damagedEntities = new();
 
+    [Header("Combat Settings")]
+    [field: SerializeField, Min(0f)] public float hitDuration { get; private set; } = 0.25f;
+    [field: SerializeField] public Vector2 hitKnockback { get; private set; } = new Vector2(5f, 3f);
+
     [Header("Health")]
     [SerializeField] private int maxHP = 100;
-
     public int currentHP { get; private set; }
 
     protected virtual void Awake()
@@ -35,6 +39,7 @@ public abstract class Entity : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         rigidbody2D = GetComponent<Rigidbody2D>();
         bodyCollider = GetComponent<Collider2D>();
+        fx = GetComponent<EntityFX>();
         stateMachine = new StateMachine();
         currentHP = maxHP;
 
@@ -51,15 +56,22 @@ public abstract class Entity : MonoBehaviour
 
     protected void CheckGround()
     {
-        Bounds bounds = bodyCollider.bounds;
-        Vector2 origin = new Vector2(bounds.center.x, bounds.min.y + 0.05f);
-        RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, groundCheckDistance + 0.05f, groundLayer);
+        isGrounded = HasGround(bodyCollider.bounds.center.x) && rigidbody2D.linearVelocity.y <= 0.01f;
+    }
 
-        // 상승 중에는 발밑에 바닥이 가까워도 접지로 판단하지 않음.
-        isGrounded = hit.collider != null
+    protected bool HasGround(float xPos)
+    {
+        Bounds bounds = bodyCollider.bounds;
+
+        Vector2 origin = new Vector2(xPos, bounds.min.y + 0.05f);
+
+        RaycastHit2D hit = Physics2D.Raycast(
+            origin, Vector2.down,
+            groundCheckDistance + 0.05f, groundLayer);
+
+        return hit.collider != null
             && !hit.collider.isTrigger
-            && hit.normal.y > 0.5f
-            && rigidbody2D.linearVelocity.y <= 0.01f;
+            && hit.normal.y > 0.5f;
     }
 
     protected bool HasWall(int direction)
@@ -119,14 +131,19 @@ public abstract class Entity : MonoBehaviour
             // 동일 대상 중복 타격 방지
             if (damagedEntities.Add(target))
             {
-                target.TakeDamage(data.attackDamage);
+                target.TakeDamage(data.attackDamage, this);
             }
         }
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damage, Entity attacker)
     {
         if (currentHP <= 0 || damage <= 0)
+        {
+            return;
+        }
+
+        if (!CanTakeDamage())
         {
             return;
         }
@@ -138,11 +155,37 @@ public abstract class Entity : MonoBehaviour
         if (currentHP <= 0)
         {
             Death();
+            return;
         }
+        OnDamaged(attacker);
+    }
+    protected virtual bool CanTakeDamage()
+    {
+        return true;
+    }
+    protected virtual void OnDamaged(Entity attacker)
+    {
     }
 
     protected virtual void Death()
     {
+    }
+
+    protected int GetKnockbackDirection(Entity attacker)
+    {
+        if (attacker == null)
+        {
+            return -facingDirection;
+        }
+
+        float difference = transform.position.x - attacker.transform.position.x;
+
+        if (Mathf.Abs(difference) < 0.01f)
+        {
+            return -facingDirection;
+        }
+
+        return difference > 0f ? 1 : -1;
     }
 
     protected Rect GetAttackRect(AttackData data, Vector2 center)
@@ -154,7 +197,7 @@ public abstract class Entity : MonoBehaviour
         float right = data.rightCutRatio;
 
         // 캐릭터가 뒤집히면 좌우 절삭 방향도 반전
-        if (facingDirection > 0f)
+        if (facingDirection > 0)
         {
             (left, right) = (right, left);
         }

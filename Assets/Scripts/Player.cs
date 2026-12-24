@@ -3,8 +3,6 @@ using UnityEngine.InputSystem;
 
 public class Player : Entity
 {
-    public Collider2D playerCollider => bodyCollider;
-
     public EntityState idleState { get; private set; }
     public EntityState moveState { get; private set; }
     public EntityState inAirState { get; private set; }
@@ -12,6 +10,7 @@ public class Player : Entity
     public EntityState dashState { get; private set; }
     public State_Player_BasicAttack basicAttackState { get; private set; } // 함수 호출을 위해 자식타입 사용. 자식타입도 암시적 변환 되니까 괜춘
     public State_Player_AirAttack airAttackState { get; private set; }
+    public State_Player_Hit hitState { get; private set; }
 
     public float moveInput { get; private set; }
     public bool hasMoveInput => Mathf.Abs(moveInput) > 0.1f;
@@ -51,6 +50,10 @@ public class Player : Entity
     [SerializeField, Min(0f)] private float doubleJumpForce = 10f;
     private int remainingAirJumps;
 
+    [Header("Player Combat Settings")]
+    [SerializeField, Min(0f)] private float hitInvulnerabilityTime = 1f;
+    private float invulnerabilityTimeCounter;
+
     [Header("Attack Data")]
     [field: SerializeField]
     public AttackData[] basicAttacks { get; private set; } = new AttackData[2];
@@ -82,7 +85,7 @@ public class Player : Entity
         dashState = new State_Player_Dash(this, stateMachine, "Dash");
         basicAttackState = new State_Player_BasicAttack(this, stateMachine, "BasicAttack");
         airAttackState = new State_Player_AirAttack(this, stateMachine, "AirAttack");
-
+        hitState = new State_Player_Hit(this, stateMachine, "Hit");
         inputSet = new PlayerInputSet();
 
         remainingAirJumps = maxAirJumps; // 공중에서 시작하는 경우 대비
@@ -114,6 +117,7 @@ public class Player : Entity
     void Update()
     {
         CheckGround();
+        UpdateInvulnerability();
         dashCooldownCounter = Mathf.Max(0f, dashCooldownCounter - Time.deltaTime);
         if (isGrounded)
         {
@@ -424,5 +428,38 @@ public class Player : Entity
         }
     }
 
+    protected override bool CanTakeDamage()
+    {
+        return invulnerabilityTimeCounter <= 0f;
+    }
+
+    protected override void OnDamaged(Entity attacker)
+    {
+        invulnerabilityTimeCounter = hitInvulnerabilityTime;
+
+        canJumpCut = false;
+        hasWallJumpMomentum = false;
+        wallJumpControlLockCounter = 0f;
+
+        hitState.SetKnockbackDirection(GetKnockbackDirection(attacker));
+
+        stateMachine.ChangeState(hitState);
+    }
+
+    private void UpdateInvulnerability()
+    {
+        invulnerabilityTimeCounter = Mathf.Max(0f, invulnerabilityTimeCounter - Time.deltaTime);
+
+        bool shouldBlink = invulnerabilityTimeCounter > 0f && stateMachine.currentState != hitState;
+
+        if (shouldBlink)
+        {
+            fx.StartBlink();
+        }
+        else
+        {
+            fx.StopBlink();
+        }
+    }
 
 }

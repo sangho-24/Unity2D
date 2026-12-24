@@ -4,7 +4,7 @@ public class State_Player_Dash : PlayerState
 {
     private float dashCounter;
     private float originalGravityScale;
-    private float dashDirection;
+    private int dashDirection;
 
     public State_Player_Dash(Player player, StateMachine stateMachine, string animBoolName) : base(player, stateMachine, animBoolName)
     {
