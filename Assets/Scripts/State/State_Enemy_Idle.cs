@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class State_Enemy_Idle : EnemyState
+public class State_Enemy_Idle : State_Enemy_Grounded
 {
     private float timer;
     public State_Enemy_Idle(Enemy enemy, StateMachine stateMachine, string animBoolName) : base(enemy, stateMachine, animBoolName)
@@ -15,15 +15,12 @@ public class State_Enemy_Idle : EnemyState
         timer = enemy.idleDuration;
     }
 
-    public override void Update()
+    protected override void GroundedUpdate()
     {
-        base.Update();
-
         timer -= Time.deltaTime;
         if (timer <= 0f)
         {
             stateMachine.ChangeState(enemy.moveState);
         }
     }
-
 }

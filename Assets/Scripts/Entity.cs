@@ -20,7 +20,7 @@ public abstract class Entity : MonoBehaviour
     public bool isGrounded { get; protected set; }
 
     [Header("Attack Settings")]
-    [SerializeField] private LayerMask targetLayer;
+    [SerializeField] protected LayerMask targetLayer;
     [SerializeField] protected Transform attackPoint;
     private ContactFilter2D targetFilter;
     private readonly List<Collider2D> hitColliders = new();
@@ -45,7 +45,7 @@ public abstract class Entity : MonoBehaviour
 
         targetFilter = new ContactFilter2D();
         targetFilter.SetLayerMask(targetLayer);
-        targetFilter.useTriggers = true;
+        targetFilter.useTriggers = false;
     }
 
     public void Flip()

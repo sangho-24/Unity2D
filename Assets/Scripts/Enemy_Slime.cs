@@ -8,6 +8,8 @@ public class Enemy_Slime : Enemy
         moveState = new State_Enemy_Move(this, stateMachine, "Move");
         basicAttackState = new State_Enemy_BasicAttack(this, stateMachine, "BasicAttack");
         hitState = new State_Enemy_Hit(this, stateMachine, "Hit");
+        // 일단 모션 재사용이라 Move변수 사용
+        chaseState = new State_Enemy_Chase(this, stateMachine, "Move");
     }
     void Start()
     {

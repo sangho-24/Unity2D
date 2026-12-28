@@ -1,5 +1,5 @@
 using UnityEngine;
-public class State_Enemy_Move : EnemyState
+public class State_Enemy_Move : State_Enemy_Grounded
 {
     private bool turnOnNextEnter = false;
     public State_Enemy_Move(Enemy enemy, StateMachine stateMachine, string animBoolName) : base(enemy, stateMachine, animBoolName)
@@ -17,19 +17,9 @@ public class State_Enemy_Move : EnemyState
         }
     }
 
-    public override void Update()
+    protected override void GroundedUpdate()
     {
-        base.Update();
-
-        // 공중에서 이동, 방향전환 금지
-        if (!enemy.isGrounded)
-        {
-            enemy.rigidbody2D.linearVelocityX = 0f;
-            return;
-        }
-
-        // 벽이나 바닥 감지
-        if (enemy.ShouldTurn())
+        if (enemy.ShouldTurn(enemy.moveSpeed))
         {
             turnOnNextEnter = true;
 

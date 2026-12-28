@@ -82,6 +82,14 @@ public class EntityFX : MonoBehaviour
         spriteRenderer.color = originalColor;
     }
 
+    public void SetColor(Color tintColor)
+    {
+        spriteRenderer.color = tintColor;
+    }
+    public void ResetColor()
+    {
+        spriteRenderer.color = originalColor;
+    }
     private void OnDisable()
     {
         StopBlink();

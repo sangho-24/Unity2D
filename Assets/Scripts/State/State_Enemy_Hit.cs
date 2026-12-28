@@ -27,8 +27,7 @@ public class State_Enemy_Hit : EnemyState
         {
             return;
         }
-
-        stateMachine.ChangeState(enemy.moveState);
+        stateMachine.ChangeState(enemy.HasTarget() ? enemy.chaseState : enemy.moveState);
     }
     private void ApplyHit()
     {
