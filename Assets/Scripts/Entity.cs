@@ -29,6 +29,9 @@ public abstract class Entity : MonoBehaviour
     [Header("Combat Settings")]
     [field: SerializeField, Min(0f)] public float hitDuration { get; private set; } = 0.25f;
     [field: SerializeField] public Vector2 hitKnockback { get; private set; } = new Vector2(5f, 3f);
+    private readonly HashSet<object> superArmorSources = new();
+    public bool HasSuperArmor =>
+        stateMachine.currentState?.HasSuperArmor == true || superArmorSources.Count > 0;
 
     [Header("Health")]
     [SerializeField] private int maxHP = 100;
@@ -169,6 +172,19 @@ public abstract class Entity : MonoBehaviour
 
     protected virtual void Death()
     {
+    }
+
+    public void AddSuperArmor(object source)
+    {
+        if (source != null)
+        {
+            superArmorSources.Add(source);
+        }
+    }
+
+    public void RemoveSuperArmor(object source)
+    {
+        superArmorSources.Remove(source);
     }
 
     protected int GetKnockbackDirection(Entity attacker)

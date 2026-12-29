@@ -9,7 +9,6 @@ public class State_Enemy_Chase : EnemyState
     public override void Enter()
     {
         base.Enter();
-        enemy.fx.SetColor(Color.red);
     }
 
     public override void Update()
@@ -45,6 +44,11 @@ public class State_Enemy_Chase : EnemyState
             enemy.Flip();
         }
 
+        if (enemy.TryStartAttack())
+        {
+            return;
+        }
+
         if (enemy.ShouldTurn(enemy.chaseSpeed))
         {
             enemy.rigidbody2D.linearVelocityX = 0f;
@@ -56,7 +60,6 @@ public class State_Enemy_Chase : EnemyState
     public override void Exit()
     {
         base.Exit();
-        enemy.fx.ResetColor();
         enemy.rigidbody2D.linearVelocityX = 0f;
     }
 }

@@ -1,9 +1,18 @@
+using System.Collections;
 using UnityEngine;
 
 public class EntityFX : MonoBehaviour
 {
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
+
+    [Header("Hit Flash Settings")]
+    [SerializeField] private Material hitFlashMaterial;
+    [SerializeField, Min(0f)] private float hitFlashDuration = 0.1f;
+
+    private Material originalMaterial;
+    private Coroutine hitFlashCoroutine;
+    private Color currentColor;
 
     [Header("Blink Settings")]
     [SerializeField, Min(0.01f)]
@@ -20,6 +29,8 @@ public class EntityFX : MonoBehaviour
     {
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         originalColor = spriteRenderer.color;
+        currentColor = originalColor;
+        originalMaterial = spriteRenderer.sharedMaterial;
     }
 
     private void Update()
@@ -59,10 +70,10 @@ public class EntityFX : MonoBehaviour
 
     private void ApplyBlinkColor()
     {
-        Color color = originalColor;
+        Color color = currentColor;
         if (isTransparent)
         {
-            color.a = originalColor.a * blinkAlpha;
+            color.a = currentColor.a * blinkAlpha;
         }
         spriteRenderer.color = color;
     }
@@ -79,19 +90,45 @@ public class EntityFX : MonoBehaviour
 
         blinkCounter = 0f;
 
-        spriteRenderer.color = originalColor;
+        spriteRenderer.color = currentColor;
+    }
+
+    public void PlayHitFlash()
+    {
+        if (hitFlashCoroutine != null)
+        {
+            StopCoroutine(hitFlashCoroutine);
+        }
+
+        hitFlashCoroutine = StartCoroutine(HitFlashRoutine());
+    }
+    private IEnumerator HitFlashRoutine()
+    {
+        spriteRenderer.sharedMaterial = hitFlashMaterial;
+        yield return new WaitForSeconds(hitFlashDuration);
+        spriteRenderer.sharedMaterial = originalMaterial;
+        hitFlashCoroutine = null;
     }
 
     public void SetColor(Color tintColor)
     {
         spriteRenderer.color = tintColor;
     }
+
+
     public void ResetColor()
     {
         spriteRenderer.color = originalColor;
     }
     private void OnDisable()
     {
+        if (hitFlashCoroutine != null)
+        {
+            StopCoroutine(hitFlashCoroutine);
+            hitFlashCoroutine = null;
+        }
+        spriteRenderer.sharedMaterial = originalMaterial;
         StopBlink();
+        ResetColor();
     }
 }

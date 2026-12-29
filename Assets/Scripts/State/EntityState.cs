@@ -3,7 +3,7 @@ public abstract class EntityState
     protected readonly Entity entity;
     protected readonly StateMachine stateMachine;
     protected readonly string animBoolName;
-
+    public virtual bool HasSuperArmor => false;
     protected EntityState(Entity entity, StateMachine stateMachine, string animBoolName)
     {
         this.entity = entity;

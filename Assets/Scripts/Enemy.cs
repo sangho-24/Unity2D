@@ -19,7 +19,11 @@ public class Enemy : Entity
     [Header("Detection Settings")]
     [SerializeField] private bool isAggressive = true;
     [SerializeField] private Collider2D detectionArea;
-    [SerializeField, Min(0f)] private float loseTargetRange = 10f;
+    [SerializeField, Min(0f)] private float loseTargetWidth = 10f;
+    [SerializeField, Min(0f)] private float loseTargetHeight = 3f;
+    [SerializeField, Min(0f)] private float loseTargetDelay = 3f;
+    private float loseTargetDelayCounter;
+
     private ContactFilter2D detectionFilter;
     private readonly List<Collider2D> detectedColliders = new();
 
@@ -37,6 +41,7 @@ public class Enemy : Entity
     void Update()
     {
         CheckGround();
+        UpdateTarget();
         if (stateMachine.currentState != null)
         {
             stateMachine.currentState.Update();
@@ -84,6 +89,13 @@ public class Enemy : Entity
         if (!HasTarget() && attacker != null && attacker != this)
         {
             target = attacker;
+            loseTargetDelayCounter = loseTargetDelay;
+        }
+
+        if (HasSuperArmor)
+        {
+            fx.PlayHitFlash();
+            return;
         }
 
         hitState.SetKnockbackDirection(GetKnockbackDirection(attacker));
@@ -103,6 +115,49 @@ public class Enemy : Entity
         Destroy(gameObject);
     }
 
+    private bool IsValidTarget(Entity candidate)
+    {
+        return candidate != null
+            && candidate != this
+            && candidate.isActiveAndEnabled
+            && candidate.currentHP > 0;
+    }
+
+    public bool HasTarget()
+    {
+        return IsValidTarget(target);
+    }
+
+    private bool IsInPursuitRange(Entity candidate)
+    {
+        Vector2 delta = candidate.transform.position - transform.position;
+        return Mathf.Abs(delta.x) <= loseTargetWidth
+            && Mathf.Abs(delta.y) <= loseTargetHeight;
+    }
+
+    private void UpdateTarget()
+    {
+        if (!HasTarget())
+        {
+            target = null;
+            loseTargetDelayCounter = loseTargetDelay;
+            return;
+        }
+
+        if (IsInPursuitRange(target))
+        {
+            loseTargetDelayCounter = loseTargetDelay;
+            return;
+        }
+
+        loseTargetDelayCounter -= Time.deltaTime;
+        if (loseTargetDelayCounter <= 0)
+        {
+            target = null;
+            loseTargetDelayCounter = loseTargetDelay;
+        }
+    }
+
     public bool TryDetectTarget()
     {
         if (HasTarget())
@@ -116,36 +171,25 @@ public class Enemy : Entity
         }
 
         detectionArea.Overlap(detectionFilter, detectedColliders);
-
         foreach (Collider2D col in detectedColliders)
         {
-            target = col.GetComponentInParent<Entity>();
-
-            if (HasTarget())
+            Entity candidate = col.GetComponentInParent<Entity>();
+            if (!IsValidTarget(candidate) || !IsInPursuitRange(candidate))
             {
-                return true;
+                continue;
             }
+
+            target = candidate;
+            loseTargetDelayCounter = loseTargetDelay;
+            return true;
         }
 
         return false;
     }
 
-    public bool HasTarget()
+    public virtual bool TryStartAttack()
     {
-        if (target == null || target == this || !target.isActiveAndEnabled || target.currentHP <= 0)
-        {
-            target = null;
-            return false;
-        }
-
-        Vector2 distance = target.transform.position - transform.position;
-        if (distance.sqrMagnitude > loseTargetRange * loseTargetRange)
-        {
-            target = null;
-            return false;
-        }
-
-        return true;
+        return false;
     }
 
 }

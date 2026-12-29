@@ -1,5 +1,3 @@
-using UnityEngine;
-
 public abstract class State_Enemy_Grounded : EnemyState
 {
     public State_Enemy_Grounded(Enemy enemy, StateMachine stateMachine, string animBoolName) : base(enemy, stateMachine, animBoolName)
