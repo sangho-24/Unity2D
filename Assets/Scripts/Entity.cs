@@ -158,6 +158,7 @@ public abstract class Entity : MonoBehaviour
         if (currentHP <= 0)
         {
             Death();
+            fx.PlayHitFlash();
             return;
         }
         OnDamaged(attacker);

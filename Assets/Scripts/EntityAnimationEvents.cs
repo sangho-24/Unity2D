@@ -26,4 +26,12 @@ public class EntityAnimationEvents : MonoBehaviour
             attackState.AttackEnd();
         }
     }
+
+    public void DeathEnd()
+    {
+        if (entity.stateMachine.currentState is IDeathState deathState)
+        {
+            deathState.DeathEnd();
+        }
+    }
 }

@@ -8,6 +8,7 @@ public class Enemy : Entity
     public EnemyState basicAttackState { get; protected set; }
     public State_Enemy_Hit hitState { get; protected set; }
     public EnemyState chaseState { get; protected set; }
+    public EnemyState deadState { get; protected set; }
 
     [Header("Enemy Settings")]
     [field: SerializeField] public float idleDuration { get; private set; } = 2f;
@@ -40,8 +41,11 @@ public class Enemy : Entity
 
     void Update()
     {
-        CheckGround();
-        UpdateTarget();
+        if (currentHP > 0)
+        {
+            CheckGround();
+            UpdateTarget();
+        }
         if (stateMachine.currentState != null)
         {
             stateMachine.currentState.Update();
@@ -76,6 +80,11 @@ public class Enemy : Entity
 
     private void TryContactDamage(Collision2D collision)
     {
+        if (currentHP <= 0)
+        {
+            return;
+        }
+
         Player player = collision.collider.GetComponentInParent<Player>();
 
         if (player != null)
@@ -112,7 +121,8 @@ public class Enemy : Entity
     protected override void Death()
     {
         Debug.Log($"{name} »ç¸Á");
-        Destroy(gameObject);
+        target = null;
+        stateMachine.ChangeState(deadState);
     }
 
     private bool IsValidTarget(Entity candidate)

@@ -21,6 +21,8 @@ public class Enemy_Slime : Enemy
         // 일단 모션 재사용이라 Move변수 사용
         chaseState = new State_Enemy_Chase(this, stateMachine, "Move");
         chargeAttackState = new State_Slime_ChargeAttack(this, stateMachine, "ChargeAttack");
+
+        deadState = new State_Enemy_Dead(this, stateMachine, "Dead");
     }
     void Start()
     {

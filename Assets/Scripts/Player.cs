@@ -11,6 +11,7 @@ public class Player : Entity
     public State_Player_BasicAttack basicAttackState { get; private set; } // 함수 호출을 위해 자식타입 사용. 자식타입도 암시적 변환 되니까 괜춘
     public State_Player_AirAttack airAttackState { get; private set; }
     public State_Player_Hit hitState { get; private set; }
+    public EntityState deadState { get; private set; }
 
     public float moveInput { get; private set; }
     public bool hasMoveInput => Mathf.Abs(moveInput) > 0.1f;
@@ -53,6 +54,7 @@ public class Player : Entity
     [Header("Player Combat Settings")]
     [SerializeField, Min(0f)] private float hitInvulnerabilityTime = 1f;
     private float invulnerabilityTimeCounter;
+    [field: SerializeField, Min(0f)] public float restartTime { get; private set; } = 5f;
 
     [Header("Attack Data")]
     [field: SerializeField]
@@ -86,6 +88,7 @@ public class Player : Entity
         basicAttackState = new State_Player_BasicAttack(this, stateMachine, "BasicAttack");
         airAttackState = new State_Player_AirAttack(this, stateMachine, "AirAttack");
         hitState = new State_Player_Hit(this, stateMachine, "Hit");
+        deadState = new State_Player_Dead(this, stateMachine, "Dead");
         inputSet = new PlayerInputSet();
 
         remainingAirJumps = maxAirJumps; // 공중에서 시작하는 경우 대비
@@ -116,6 +119,11 @@ public class Player : Entity
 
     void Update()
     {
+        if (currentHP <= 0)
+        {
+            stateMachine.currentState?.Update();
+            return;
+        }
         CheckGround();
         UpdateInvulnerability();
         dashCooldownCounter = Mathf.Max(0f, dashCooldownCounter - Time.deltaTime);
@@ -460,6 +468,16 @@ public class Player : Entity
         {
             fx.StopBlink();
         }
+    }
+
+    protected override void Death()
+    {
+        Debug.Log("플레이어 사망");
+
+        inputSet.Player_Normal.Disable();
+        moveInput = 0f;
+
+        stateMachine.ChangeState(deadState);
     }
 
 }
